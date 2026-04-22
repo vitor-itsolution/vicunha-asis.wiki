@@ -204,3 +204,16 @@ flowchart LR
 - Complexidade operacional
 - Observabilidade limitada
 - Tecnologia legada
+
+## 8. Diagnóstico Arquitetural
+
+O cenário atual evidencia:
+
+Dimensão | Situação
+-- | --
+Arquitetura | Fragmentada
+Integração | Ponto a ponto
+Governança | Baixa
+Observabilidade | Limitada
+Escalabilidade | Restrita
+Acoplamento | Alto
