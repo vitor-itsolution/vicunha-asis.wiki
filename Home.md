@@ -1,121 +1,157 @@
-# C4 CONTEXTO AS-IS - VICUNHA
+# Arquitetura de Integrações – AS-IS (Vicunha)
 
-O contexto arquitetural das integrações críticas da Vicunha, no escopo deste assessment, é composto principalmente pelos sistemas SGT, TOTVS Datasul e Salesforce. O SGT atua como hub operacional central, o TOTVS Datasul sustenta processos administrativos e fiscais do domínio de faturamento/expedição, e o Salesforce suporta o domínio de relacionamento e RI. As seis integrações priorizadas se distribuem entre esses três sistemas, sendo quatro focadas em faturamento/expedição entre SGT e TOTVS e duas voltadas ao domínio de RI entre Salesforce e SGT.
+## 1. Visão Geral
+
+O cenário atual de integrações da Vicunha é caracterizado por um modelo legado e descentralizado, baseado principalmente em:
+
+- Processamentos batch (agendadores)
+- Filas implementadas em banco relacional
+- Framework de integração customizado (EAI-Fila)
+- Forte acoplamento entre sistemas
+- Baixa padronização arquitetural
+
+Os principais sistemas envolvidos no escopo são:
+
+- SGT (Sistema operacional central)
+- TOTVS Datasul (ERP administrativo/fiscal)
+- Salesforce (CRM – processos de RI)
+
+---
+
+## 2. Integrações Prioritárias
+
+### Faturamento / Expedição (SGT ↔ TOTVS)
+
+1. MFT-001-502 — Romaneio
+2. MFT-001-510 — Eliminação de Embarque/Romaneio
+3. MFT-001-513 — Atualização de NF-e
+4. MFT-001-507 — Cancelamento de NF-e
+
+### CRM / Qualidade (Salesforce ↔ SGT)
+
+5. MRE-002-001 — Criação de RI
+6. MRE-002-002 — Atualização de RI
+
+---
+
+## 3. C4 Model — Nível Contexto
 
 ```mermaid
 flowchart LR
-    %% =====================================================
-    %% C4 CONTEXTO AS-IS - VICUNHA
-    %% =====================================================
-
-    UO[Usuário Operacional\nFaturamento / Expedição / Operação]
-    UC[Usuário Atendimento / Qualidade\nCRM / RI]
+    UO[Usuário Operacional<br/>Faturamento / Expedição]
+    UC[Usuário CRM / Qualidade<br/>Gestão de RI]
     TI[Time de TI / Integrações]
 
-    subgraph VIC[Ecossistema de Integrações Vicunha - Escopo Assessment]
-        SGT[SGT\nSistema operacional central]
-        TOTVS[TOTVS Datasul\nERP / Sistema administrativo]
-        SF[Salesforce\nCRM]
+    subgraph VIC[Ecossistema de Integrações Vicunha]
+        SGT[SGT<br/>Sistema operacional central]
+        TOTVS[TOTVS Datasul<br/>ERP]
+        SF[Salesforce<br/>CRM]
     end
 
-    UO -->|Opera romaneios, faturamento e expedição| SGT
-    UO -->|Opera processos administrativos e fiscais| TOTVS
-    UC -->|Opera processos de RI| SF
+    UO -->|Opera processos operacionais| SGT
+    UO -->|Opera faturamento| TOTVS
+    UC -->|Opera RI| SF
 
-    TI -->|Suporta e monitora| SGT
-    TI -->|Suporta e monitora| TOTVS
-    TI -->|Suporta e monitora| SF
+    TI -->|Suporte / monitoramento| SGT
+    TI -->|Suporte / monitoramento| TOTVS
+    TI -->|Suporte / monitoramento| SF
 
-    SGT -->|MFT-001-502\nRomaneio| TOTVS
-    TOTVS -->|MFT-001-510\nEliminação de Embarque/Romaneio| SGT
-    TOTVS -->|MFT-001-513\nAtualização de NF-e| SGT
-    TOTVS -->|MFT-001-507\nCancelamento de NF-e| SGT
+    SGT -->|MFT-001-502<br/>Romaneio| TOTVS
+    TOTVS -->|MFT-001-510<br/>Eliminação| SGT
+    TOTVS -->|MFT-001-513<br/>Atualização NF-e| SGT
+    TOTVS -->|MFT-001-507<br/>Cancelamento NF-e| SGT
 
-    SF -->|MRE-002-001\nCriação de RI| SGT
-    SGT -->|MRE-002-002\nAtualização de RI| SF
-
+    SF -->|MRE-002-001<br/>Criação RI| SGT
+    SGT -->|MRE-002-002<br/>Atualização RI| SF
 ```
 
-# C4 – Nível Container (AS-IS)
+---
 
-No nível de containers, o cenário atual não se caracteriza por uma camada moderna unificada de integração, mas por um arranjo legado composto por agendador em Delphi, filas implementadas em banco relacional, framework EAI-Fila com transformações e regras de negócio, além de componentes legados do lado TOTVS, como Extractor, Multiplanta e RPW. Esse modelo sustenta o tráfego das integrações críticas, porém apresenta forte acoplamento, reprocessamento operacional, risco de duplicidade, baixa observabilidade ponta a ponta e dependência de conhecimento especializado. Para o domínio de RI, o fluxo entre Salesforce e SGT encontra-se em fase de implementação e deve ser representado como uma integração lógica específica do domínio, separada do backbone legado de faturamento.
-
-## C4 Container AS-IS — Faturamento / Expedição
+## 4. C4 Model — Nível Container (Faturamento / Expedição)
 
 ```mermaid
 flowchart LR
-    %% =====================================================
-    %% C4 CONTAINER AS-IS - FATURAMENTO / EXPEDIÇÃO
-    %% =====================================================
-
     UO[Usuário Operacional]
-    TI[Time de TI / Integrações]
+    TI[Time de TI]
 
-    subgraph VIC[Ecossistema de Integrações Vicunha - Faturamento / Expedição]
-        SGT[SGT\nAplicação core]
-        AG[Vic Agendador\nDelphi / Scheduler]
-        FSGT[(Fila de Integração SGT\nOracle / tabela-fila)]
-        EAI[EAI-Fila / Framework de Integração\nTransformação + regras + transporte]
-        FTOTVS[(Fila de Integração TOTVS\nTabela-fila)]
-        EXT[Extractor TOTVS\nComponente legado]
-        MP[TOTVS Multiplanta\nMódulo legado de integração]
-        RPW[RPW TOTVS\nProcessamento batch / agendamento]
-        TAPI[APIs / Programas de Negócio TOTVS]
-        OBS[Monitoramento / Observabilidade Legada]
-        TOTVS[TOTVS Datasul\nERP]
+    subgraph VIC[Integrações SGT ↔ TOTVS - AS-IS]
+
+        SGT[SGT<br/>Core operacional]
+
+        AG[Vic Agendador<br/>Delphi Scheduler]
+
+        FSGT[(Fila SGT<br/>Tabela relacional)]
+
+        EAI[EAI-Fila<br/>Transformação + regras + transporte]
+
+        FTOTVS[(Fila TOTVS<br/>Tabela relacional)]
+
+        EXT[Extractor TOTVS]
+
+        MP[Multiplanta<br/>Módulo legado]
+
+        RPW[RPW<br/>Batch TOTVS]
+
+        API[APIs / Programas TOTVS]
+
+        TOTVS[TOTVS Datasul]
+
+        OBS[Monitoramento<br/>Ferramenta interna]
     end
 
-    UO -->|Opera romaneio / expedição / faturamento| SGT
-    UO -->|Opera faturamento / fiscal| TOTVS
+    UO --> SGT
+    UO --> TOTVS
 
-    TI -->|Monitora / diagnostica / reprocessa| OBS
+    TI --> OBS
 
-    SGT -->|Registros elegíveis por status/unidade| AG
-    AG -->|Grava XML / mensagem| FSGT
-    FSGT -->|Polling / leitura| EAI
-    EAI -->|Entrega mensagem transformada| FTOTVS
-    FTOTVS -->|Polling| EXT
-    EXT -->|Injeta no módulo legado| MP
-    MP -->|Disponibiliza para processamento| RPW
-    RPW -->|Executa integração de negócio| TAPI
-    TAPI -->|Cria / atualiza dados| TOTVS
+    SGT --> AG
+    AG --> FSGT
+    FSGT --> EAI
+    EAI --> FTOTVS
+    FTOTVS --> EXT
+    EXT --> MP
+    MP --> RPW
+    RPW --> API
+    API --> TOTVS
 
-    TOTVS -->|Retornos fiscais / operacionais| TAPI
-    TAPI -->|Gera mensagens de retorno| FTOTVS
-    FTOTVS -->|Retorno para SGT| EAI
-    EAI -->|Entrega retorno| FSGT
-    FSGT -->|Atualiza dados no SGT| SGT
+    TOTVS --> API
+    API --> FTOTVS
+    FTOTVS --> EAI
+    EAI --> FSGT
+    FSGT --> SGT
 
-    OBS -->|Consulta status / repost| FSGT
-    OBS -->|Consulta status / repost| FTOTVS
+    OBS --> FSGT
+    OBS --> FTOTVS
 ```
 
-## C4 Container AS-IS — RI
+---
+
+## 5. C4 Model — Nível Container (RI)
 
 ```mermaid
 flowchart LR
-    %% =====================================================
-    %% C4 CONTAINER AS-IS - RI
-    %% =====================================================
+    UC[Usuário CRM]
+    TI[Time de TI]
 
-    UC[Usuário Atendimento / Qualidade]
-    TI[Time de TI / Integrações]
+    subgraph RI[Integração RI - AS-IS / Em evolução]
 
-    subgraph RI[Ecossistema de Integrações Vicunha - RI]
-        SF[Salesforce\nCRM]
-        RISVC[Serviço de Integração RI\nCamada lógica de integração]
-        SGT[SGT\nAplicação core]
+        SF[Salesforce<br/>CRM]
+
+        RIAPI[Serviço de Integração RI]
+
+        SGT[SGT]
     end
 
-    UC -->|Opera processos de RI| SF
-    TI -->|Suporta e monitora| RISVC
+    UC --> SF
+    TI --> RIAPI
 
-    SF -->|MRE-002-001\nCriação de RI| RISVC
-    RISVC -->|Cria RI| SGT
+    SF -->|Criação de RI| RIAPI
+    RIAPI --> SGT
 
-    SGT -->|MRE-002-002\nAtualização de RI| RISVC
-    RISVC -->|Atualiza RI| SF
+    SGT -->|Atualização de RI| RIAPI
+    RIAPI --> SF
 ```
+
 
 ## C4 Container AS-IS — Versão unificada das 6 integrações
 
