@@ -197,3 +197,10 @@ flowchart LR
     OBS --> LEG
     OBS --> TOTVSIN
 ```
+## 7. Problemas Arquiteturais Identificados
+
+- Alto acoplamento
+- Latência elevada
+- Complexidade operacional
+- Observabilidade limitada
+- Tecnologia legada
