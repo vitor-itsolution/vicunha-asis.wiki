@@ -71,57 +71,74 @@ flowchart LR
 
 ```mermaid
 flowchart LR
+    %% =====================================================
+    %% C4 CONTAINER AS-IS - FATURAMENTO / EXPEDIÇÃO
+    %% =====================================================
+
     UO[Usuário Operacional]
-    TI[Time de TI]
+    TI[Time de TI / Integrações]
 
-    subgraph VIC[Integrações SGT ↔ TOTVS - AS-IS]
-
-        SGT[SGT<br/>Core operacional]
-
-        AG[Vic Agendador<br/>Delphi Scheduler]
-
-        FSGT[(Fila SGT<br/>Tabela relacional)]
-
-        EAI[EAI-Fila<br/>Transformação + regras + transporte]
-
-        FTOTVS[(Fila TOTVS<br/>Tabela relacional)]
-
-        EXT[Extractor TOTVS]
-
-        MP[Multiplanta<br/>Módulo legado]
-
-        RPW[RPW<br/>Batch TOTVS]
-
-        API[APIs / Programas TOTVS]
-
-        TOTVS[TOTVS Datasul]
-
-        OBS[Monitoramento<br/>Ferramenta interna]
+    subgraph EXT[Ecossistema Corporativo Relacionado]
+        VICROM[VICROM<br/>Romaneio / Montagem de Carga]
+        VICSALDO[VICSaldo<br/>Saldo / Disponibilidade]
+        VICTRA[VICTRA<br/>Transporte / Expedição]
+        VICOTIMAP[VICOTimap<br/>Critérios de Atendimento]
+        MOVIC[MOVIC<br/>Movimentação produtiva]
+        EIPS[EIPs<br/>Integrações satélites]
+        SIM[SIM / SIM Mobile<br/>Operação móvel]
+        BI[BI<br/>Relatórios / Indicadores]
     end
 
-    UO --> SGT
-    UO --> TOTVS
+    subgraph VIC[Ecossistema de Integrações Vicunha - Faturamento / Expedição]
+        SGT[SGT<br/>Aplicação core operacional]
+        AG[Vic Agendador<br/>Delphi / Scheduler]
+        FSGT[(Fila de Integração SGT<br/>Oracle / tabela-fila)]
+        EAI[EAI-Fila / Framework de Integração<br/>Transformação + regras + transporte]
+        FTOTVS[(Fila de Integração TOTVS<br/>Tabela-fila)]
+        EXTOTVS[Extractor TOTVS<br/>Componente legado]
+        MP[TOTVS Multiplanta<br/>Módulo legado de integração]
+        RPW[RPW TOTVS<br/>Processamento batch / agendamento]
+        TAPI[APIs / Programas de Negócio TOTVS]
+        OBS[Monitoramento / Observabilidade Legada]
+        TOTVS[TOTVS Datasul / EMS2 / EMS5<br/>ERP Administrativo / Fiscal]
+    end
 
-    TI --> OBS
+    UO -->|Opera romaneio / expedição / faturamento| SGT
+    UO -->|Opera faturamento / fiscal| TOTVS
+    TI -->|Monitora / diagnostica / reprocessa| OBS
 
-    SGT --> AG
-    AG --> FSGT
-    FSGT --> EAI
-    EAI --> FTOTVS
-    FTOTVS --> EXT
-    EXT --> MP
-    MP --> RPW
-    RPW --> API
-    API --> TOTVS
+    VICROM -->|Romaneios / cargas / fases de atendimento| SGT
+    VICSALDO -->|Saldo de produto / disponibilidade| SGT
+    VICTRA -->|Informações de transporte / expedição| SGT
+    VICOTIMAP -->|Critérios de atendimento| VICROM
+    MOVIC -->|Ordens / movimentação produtiva| SGT
+    SIM -->|Apoio operacional móvel| SGT
+    EIPS -->|Integrações auxiliares| SGT
+    BI -->|Consumo analítico / indicadores| TOTVS
 
-    TOTVS --> API
-    API --> FTOTVS
-    FTOTVS --> EAI
-    EAI --> FSGT
-    FSGT --> SGT
+    SGT -->|Registros elegíveis por status/unidade| AG
+    AG -->|Grava XML / mensagem| FSGT
+    FSGT -->|Polling / leitura| EAI
+    EAI -->|Entrega mensagem transformada| FTOTVS
+    FTOTVS -->|Polling| EXTOTVS
+    EXTOTVS -->|Injeta no módulo legado| MP
+    MP -->|Disponibiliza para processamento| RPW
+    RPW -->|Executa integração de negócio| TAPI
+    TAPI -->|Cria / atualiza dados fiscais e operacionais| TOTVS
 
-    OBS --> FSGT
-    OBS --> FTOTVS
+    TOTVS -->|Retornos fiscais / operacionais| TAPI
+    TAPI -->|Gera mensagens de retorno| FTOTVS
+    FTOTVS -->|Retorno para SGT| EAI
+    EAI -->|Entrega retorno| FSGT
+    FSGT -->|Atualiza dados no SGT| SGT
+
+    OBS -->|Consulta status / repost| FSGT
+    OBS -->|Consulta status / repost| FTOTVS
+
+    SGT -->|MFT-001-502<br/>Romaneio| TOTVS
+    TOTVS -->|MFT-001-510<br/>Eliminação de Embarque/Romaneio| SGT
+    TOTVS -->|MFT-001-513<br/>Atualização de NF-e| SGT
+    TOTVS -->|MFT-001-507<br/>Cancelamento de NF-e| SGT
 ```
 
 ---
@@ -130,26 +147,41 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    UC[Usuário CRM]
-    TI[Time de TI]
+    %% =====================================================
+    %% C4 CONTAINER AS-IS - RI / SALESFORCE
+    %% =====================================================
 
-    subgraph RI[Integração RI - AS-IS / Em evolução]
+    UC[Usuário CRM / Qualidade]
+    TI[Time de TI / Integrações]
 
-        SF[Salesforce<br/>CRM]
-
-        RIAPI[Serviço de Integração RI]
-
-        SGT[SGT]
+    subgraph EXT[Ecossistema Relacionado]
+        TOTVS[TOTVS Datasul<br/>ERP]
+        EIPS[EIPs<br/>Integrações auxiliares]
+        SMMMOBILE[SIM / SIM Mobile]
+        VICROM[VICROM]
+        VICSALDO[VICSaldo]
     end
 
-    UC --> SF
-    TI --> RIAPI
+    subgraph RI[Ecossistema de Integrações Vicunha - RI]
+        SF[Salesforce<br/>CRM]
+        RIAPI[Serviço de Integração RI<br/>Camada lógica de integração]
+        SGT[SGT<br/>Aplicação core operacional]
+    end
 
-    SF -->|Criação de RI| RIAPI
-    RIAPI --> SGT
+    UC -->|Opera processos de RI| SF
+    TI -->|Suporta / monitora integração| RIAPI
 
-    SGT -->|Atualização de RI| RIAPI
-    RIAPI --> SF
+    SF -->|MRE-002-001<br/>Criação de RI| RIAPI
+    RIAPI -->|Cria RI| SGT
+
+    SGT -->|MRE-002-002<br/>Atualização de RI| RIAPI
+    RIAPI -->|Atualiza RI| SF
+
+    SGT -.->|Contexto operacional / dados relacionados| TOTVS
+    SGT -.->|Integrações auxiliares| EIPS
+    SGT -.->|Apoio operacional móvel| SMMMOBILE
+    SGT -.->|Contexto de romaneio / atendimento| VICROM
+    SGT -.->|Saldo / disponibilidade| VICSALDO
 ```
 
 
