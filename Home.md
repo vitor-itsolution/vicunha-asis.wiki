@@ -190,44 +190,77 @@ flowchart LR
 ```mermaid
 flowchart LR
     %% =====================================================
-    %% VISÃO UNIFICADA - INTEGRAÇÕES PRIORITÁRIAS
+    %% C4 CONTAINER AS-IS - VERSÃO UNIFICADA
+    %% INTEGRAÇÕES PRIORITÁRIAS VICUNHA
     %% =====================================================
 
-    USER[Usuários de Negócio]
+    USER[Usuários de Negócio<br/>Operação / Faturamento / Expedição / CRM]
     TI[Time de TI / Integrações]
 
-    subgraph VIC[Ecossistema de Integrações Vicunha]
-        SGT[SGT]
-        LEG[Backbone de Integração Legado\nAgendador Delphi + EAI-Fila + filas em banco]
-        TOTVSIN[Camada de Entrada TOTVS\nExtractor + Multiplanta + RPW + APIs]
-        TOTVS[TOTVS Datasul]
-        RI[Serviço de Integração RI]
-        SF[Salesforce]
-        OBS[Observabilidade Legada]
+    subgraph ECO[Ecossistema Corporativo Relacionado]
+        VICROM[VICROM<br/>Romaneio / Montagem de Carga]
+        VICSALDO[VICSaldo<br/>Saldo / Disponibilidade]
+        VICTRA[VICTRA<br/>Transporte / Expedição]
+        VICOTIMAP[VICOTimap<br/>Critérios de Atendimento]
+        MOVIC[MOVIC<br/>Movimentação produtiva]
+        SIM[SIM / SIM Mobile<br/>Operação móvel]
+        BI[BI<br/>Relatórios / Indicadores]
+        EIPS[EIPs<br/>Integrações satélites]
+        HCM[HCM<br/>TOTVS RH]
     end
 
-    USER --> SGT
-    USER --> TOTVS
-    USER --> SF
-    TI --> OBS
+    subgraph VIC[Ecossistema de Integrações Vicunha - AS-IS]
+        SGT[SGT<br/>Sistema operacional central]
 
-    SGT -->|MFT-001-502\nRomaneio| LEG
-    LEG --> TOTVSIN
-    TOTVSIN --> TOTVS
+        LEG[Backbone de Integração Legado<br/>Vic Agendador + EAI-Fila + filas em banco]
 
-    TOTVS -->|MFT-001-510\nEliminação de Embarque/Romaneio| TOTVSIN
-    TOTVS -->|MFT-001-513\nAtualização de NF-e| TOTVSIN
-    TOTVS -->|MFT-001-507\nCancelamento de NF-e| TOTVSIN
-    TOTVSIN --> LEG
-    LEG --> SGT
+        TOTVSIN[Camada de Entrada TOTVS<br/>Extractor + Multiplanta + RPW + APIs]
 
-    SF -->|MRE-002-001\nCriação de RI| RI
-    RI --> SGT
-    SGT -->|MRE-002-002\nAtualização de RI| RI
-    RI --> SF
+        TOTVS[TOTVS Datasul / EMS2 / EMS5<br/>ERP Administrativo / Fiscal]
 
-    OBS --> LEG
-    OBS --> TOTVSIN
+        RI[Serviço de Integração RI<br/>Camada lógica de integração]
+
+        SF[Salesforce<br/>CRM]
+
+        OBS[Observabilidade Legada<br/>Consulta de filas / status / repost]
+    end
+
+    USER -->|Opera processos de negócio| SGT
+    USER -->|Opera faturamento / fiscal| TOTVS
+    USER -->|Opera CRM / RI| SF
+
+    TI -->|Monitora / diagnostica / reprocessa| OBS
+
+    VICROM -->|Romaneios / cargas / atendimento| SGT
+    VICSALDO -->|Saldo de produto / disponibilidade| SGT
+    VICTRA -->|Transporte / expedição| SGT
+    VICOTIMAP -->|Critérios de atendimento| VICROM
+    MOVIC -->|Ordens / movimentação produtiva| SGT
+    SIM -->|Apoio operacional móvel| SGT
+    EIPS -->|Integrações auxiliares| SGT
+    BI -->|Consumo analítico / indicadores| TOTVS
+    HCM -.->|Contexto corporativo / RH| VIC
+
+    SGT -->|MFT-001-502<br/>Romaneio| LEG
+    LEG -->|Transformação / transporte / controle por status| TOTVSIN
+    TOTVSIN -->|Efetiva dados operacionais e fiscais| TOTVS
+
+    TOTVS -->|MFT-001-510<br/>Eliminação de Embarque/Romaneio| TOTVSIN
+    TOTVS -->|MFT-001-513<br/>Atualização de NF-e| TOTVSIN
+    TOTVS -->|MFT-001-507<br/>Cancelamento de NF-e| TOTVSIN
+
+    TOTVSIN -->|Mensagens de retorno| LEG
+    LEG -->|Atualização operacional / fiscal| SGT
+
+    SF -->|MRE-002-001<br/>Criação de RI| RI
+    RI -->|Cria RI| SGT
+
+    SGT -->|MRE-002-002<br/>Atualização de RI| RI
+    RI -->|Atualiza RI| SF
+
+    OBS -->|Consulta status / filas / erros| LEG
+    OBS -->|Consulta status / filas / erros| TOTVSIN
+    OBS -.->|Acompanhamento operacional| SGT
 ```
 ## 7. Problemas Arquiteturais Identificados
 
