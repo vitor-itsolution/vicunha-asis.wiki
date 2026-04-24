@@ -42,14 +42,25 @@ flowchart LR
     UC[Usuário CRM / Qualidade<br/>Gestão de RI]
     TI[Time de TI / Integrações]
 
-    subgraph VIC[Ecossistema de Integrações Vicunha]
+    subgraph VIC[Ecossistema de Integrações Vicunha - Escopo Assessment]
         SGT[SGT<br/>Sistema operacional central]
-        TOTVS[TOTVS Datasul<br/>ERP]
+        TOTVS[TOTVS Datasul / EMS2 / EMS5<br/>ERP administrativo / fiscal]
         SF[Salesforce<br/>CRM]
     end
 
+    subgraph REL[Sistemas Relacionados / Contexto Corporativo]
+        VICROM[VICROM<br/>Romaneio / montagem de carga]
+        VICSALDO[VICSaldo<br/>Saldo / disponibilidade]
+        VICTRA[VICTRA<br/>Transporte / expedição]
+        VICOTIMAP[VICOTimap<br/>Critérios de atendimento]
+        MOVIC[MOVIC<br/>Movimentação produtiva]
+        SIM[SIM / SIM Mobile<br/>Operação móvel]
+        BI[BI<br/>Indicadores / relatórios]
+        HCM[HCM<br/>TOTVS RH]
+    end
+
     UO -->|Opera processos operacionais| SGT
-    UO -->|Opera faturamento| TOTVS
+    UO -->|Opera faturamento / fiscal| TOTVS
     UC -->|Opera RI| SF
 
     TI -->|Suporte / monitoramento| SGT
@@ -57,12 +68,21 @@ flowchart LR
     TI -->|Suporte / monitoramento| SF
 
     SGT -->|MFT-001-502<br/>Romaneio| TOTVS
-    TOTVS -->|MFT-001-510<br/>Eliminação| SGT
+    TOTVS -->|MFT-001-510<br/>Eliminação de Embarque/Romaneio| SGT
     TOTVS -->|MFT-001-513<br/>Atualização NF-e| SGT
     TOTVS -->|MFT-001-507<br/>Cancelamento NF-e| SGT
 
     SF -->|MRE-002-001<br/>Criação RI| SGT
     SGT -->|MRE-002-002<br/>Atualização RI| SF
+
+    VICROM -.->|Apoia romaneio / carga| SGT
+    VICSALDO -.->|Saldo de produto| SGT
+    VICTRA -.->|Transporte / expedição| SGT
+    VICOTIMAP -.->|Critérios de atendimento| VICROM
+    MOVIC -.->|Movimentação produtiva| SGT
+    SIM -.->|Operação móvel| SGT
+    BI -.->|Consumo analítico| TOTVS
+    HCM -.->|Contexto corporativo RH| TOTVS
 ```
 
 ---
