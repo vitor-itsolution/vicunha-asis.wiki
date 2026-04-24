@@ -147,41 +147,26 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    %% =====================================================
-    %% C4 CONTAINER AS-IS - RI / SALESFORCE
-    %% =====================================================
+    UC[Usuário CRM]
+    TI[Time de TI]
 
-    UC[Usuário CRM / Qualidade]
-    TI[Time de TI / Integrações]
+    subgraph RI[Integração RI - AS-IS / Em evolução]
 
-    subgraph EXT[Ecossistema Relacionado]
-        TOTVS[TOTVS Datasul<br/>ERP]
-        EIPS[EIPs<br/>Integrações auxiliares]
-        SMMMOBILE[SIM / SIM Mobile]
-        VICROM[VICROM]
-        VICSALDO[VICSaldo]
-    end
-
-    subgraph RI[Ecossistema de Integrações Vicunha - RI]
         SF[Salesforce<br/>CRM]
-        RIAPI[Serviço de Integração RI<br/>Camada lógica de integração]
-        SGT[SGT<br/>Aplicação core operacional]
+
+        RIAPI[Serviço de Integração RI]
+
+        SGT[SGT]
     end
 
-    UC -->|Opera processos de RI| SF
-    TI -->|Suporta / monitora integração| RIAPI
+    UC --> SF
+    TI --> RIAPI
 
-    SF -->|MRE-002-001<br/>Criação de RI| RIAPI
-    RIAPI -->|Cria RI| SGT
+    SF -->|Criação de RI| RIAPI
+    RIAPI --> SGT
 
-    SGT -->|MRE-002-002<br/>Atualização de RI| RIAPI
-    RIAPI -->|Atualiza RI| SF
-
-    SGT -.->|Contexto operacional / dados relacionados| TOTVS
-    SGT -.->|Integrações auxiliares| EIPS
-    SGT -.->|Apoio operacional móvel| SMMMOBILE
-    SGT -.->|Contexto de romaneio / atendimento| VICROM
-    SGT -.->|Saldo / disponibilidade| VICSALDO
+    SGT -->|Atualização de RI| RIAPI
+    RIAPI --> SF
 ```
 
 
