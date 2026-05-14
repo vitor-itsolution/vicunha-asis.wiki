@@ -1,12 +1,12 @@
 # Arquitetura TO-BE — Integrações Críticas Vicunha
 _Plano de Modernização para os fluxos MFT-001-502, MFT-001-510, MFT-001-513, MFT-001-507, MRE-002-001 e MRE-002-002_
-**Versão:** v1.0  |  **Data:** 13/05/2026
+**Versão:** v1.1  |  **Data:** 13/05/2026
 > Documento elaborado pela equipe de Arquitetura — Sensedia em parceria com a Vicunha
 
 ## Controle de Versões
 | Versão | Data | Autor(es) | Descrição |
 |---|---|---|---|
-| 1.0 | 13/05/2026 | Equipe de Arquitetura Sensedia | Versão inicial — TO-BE das 6 integrações críticas |
+| 1.0 | 13/05/2026 | Equipe de Arquitetura Sensedia | Versão final — TO-BE das 6 integrações críticas |
 
 ## 1. Sumário Executivo
 Este documento consolida o desenho da arquitetura **TO-BE** para as seis integrações críticas do ecossistema Vicunha, identificadas a partir das entrevistas e do levantamento AS-IS conduzidos entre março e abril de 2026.
@@ -28,15 +28,15 @@ Resultados esperados: redução do tempo de processamento médio (de 5–20 min 
 
 ## 2. Diagnóstico AS-IS Condensado
 ### 2.1 Integração e Arquitetura
-- Mais de 40 integrações ponto-a-ponto, com tecnologias legadas (Delphi, .NET, Mule, arquivos texto, tabelas transacionais, APIs).
-- Lógica de negócio densa dentro do EAI-Fila e do módulo Multiplanta (TOTVS) — descontinuado e assumido como risco interno.
-- Comunicação assíncrona baseada em tabelas relacionais (Oracle/SQL Server) com polling, gerando lentidão (5–20 min por transação).
+- Mais de 40 integrações ponto-a-ponto, com tecnologias e linguagens heterogêneas (legados de mais de 20 anos coexistindo com APIs modernas).
+- Lógica de negócio densa dentro do middleware e em módulos descontinuados, assumidos como risco interno.
+- Comunicação assíncrona baseada em tabelas relacionais com polling, gerando lentidão (5–20 min por transação).
 - Acoplamento forte: falha em uma etapa gera efeito dominó em toda a cadeia.
 - Ausência de padrão arquitetural formal e de catálogo corporativo de APIs.
 ### 2.2 Segurança
 - Comunicação interna em texto plano (HTTP/JSON/XML/TXT).
 - Credenciais hardcoded em arquivos de configuração e usuários genéricos.
-- Selects diretos em bancos de produção a partir do EAI-Fila.
+- Selects diretos em bancos de produção a partir do middleware.
 - Geração de tokens descentralizada.
 - DR e HA inexistentes ou frágeis.
 ### 2.3 Operação, Observabilidade e Governança
@@ -47,15 +47,15 @@ Resultados esperados: redução do tempo de processamento médio (de 5–20 min 
 
 ## 3. Princípios e Diretrizes TO-BE
 - **API-First & Contract-First** — Toda integração nasce de um contrato OpenAPI 3.1 (síncrono) ou AsyncAPI 2.x (eventos), versionado em Schema Registry e publicado no Developer Portal antes da implementação.
-- **Event-Driven Architecture (EDA)** — Comunicações assíncronas trafegam por message broker dedicado (RabbitMQ HA ou Service Bus/Kafka).
+- **Event-Driven Architecture (EDA)** — Comunicações assíncronas trafegam por Event Broker dedicado.
 - **Hexagonal (Ports & Adapters)** — Lógica de negócio nas pontas. O middleware faz roteamento, transformação técnica e políticas — não regra de negócio.
 - **Idempotência & Resiliência** — Toda operação possui idempotency-key, retry com backoff exponencial, circuit breaker, timeouts e DLQ governada.
-- **Observabilidade Fim-a-Fim** — OpenTelemetry como padrão; correlation-id propagado; dashboards SLI/SLO em Grafana.
-- **Zero Trust & Security-by-Design** — TLS/mTLS east-west, OAuth2/OIDC centralizado, cofre de segredos, nada hardcoded.
-- **CI/CD e DevSecOps** — Azure DevOps com quality gates (SonarQube/SAST/SCA), testes automatizados, IaC, deploys canary/blue-green.
+- **Observabilidade Fim-a-Fim** — OpenTelemetry como padrão; correlation-id propagado; dashboards SLI/SLO unificados.
+- **Zero Trust & Security-by-Design** — TLS/mTLS east-west, OAuth2/OIDC centralizado, cofre de segredos corporativo, nada hardcoded.
+- **CI/CD e DevSecOps** — Esteira CI/CD com quality gates (análise estática, SAST, SCA, DAST), testes automatizados, IaC, deploys canary/blue-green.
 - **Catalogação e Governança** — Developer Portal, ADRs, C4 Model como documentação viva, ciclo de vida formal de APIs.
-- **HA & DR** — Multi-AZ no provedor primário; ambiente DR; RTO/RPO formalizados; failover automatizado.
-- **CQRS & Cache** — Separação leitura/escrita e cache Redis para integrações de alta volumetria (NF-e, Romaneio).
+- **HA & DR** — Multi-zona no provedor primário; ambiente DR; RTO/RPO formalizados; failover automatizado.
+- **CQRS & Cache** — Separação leitura/escrita e cache distribuído para integrações de alta volumetria (NF-e, Romaneio).
 
 ## 4. Arquitetura de Referência TO-BE
 ### 4.1 Diagrama de Contexto (C4 Nível 1)
@@ -63,25 +63,25 @@ Resultados esperados: redução do tempo de processamento médio (de 5–20 min 
 C4Context
 title C4 - Contexto TO-BE - Plataforma de Integração Vicunha
 
-Person(usrComercial, "Equipe Comercial / Expedição", "Aciona romaneios, NF-e e RIs")
-Person(usrFiscal, "Equipe Fiscal", "Atualização e cancelamento de NF-e")
-Person(usrAtendimento, "Atendimento ao Cliente", "Abre/atualiza RIs no Salesforce")
+Person(admVendas, "ADM Vendas", "Suporte e monitoramento das operações comerciais (romaneio, NF-e)")
+Person(assistTec, "ASSIST. TÉCNICA / REPRESENTANTES", "Gestão e operação de RIs")
 
 System_Boundary(vicunha, "Ecossistema Vicunha (TO-BE)") {
     System(mip, "Modern Integration Platform (MIP)", "API Gateway + iPaaS + Event Broker - orquestra integrações com observabilidade, segurança e resiliência end-to-end")
     System(sgt, "SGT", "Sistema Comercial - origem de romaneios, NF-e e dados operacionais")
     System(totvs, "TOTVS Datasul", "ERP - fiscal, embarque, NF-e")
     System(salesforce, "Salesforce", "CRM - reclamações/insatisfações (RI)")
-    System(observability, "Plataforma de Observabilidade", "OpenTelemetry, Grafana, Elastic, Loki")
-    System(idp, "Identity Provider", "Microsoft Entra ID + OAuth2 / OIDC")
-    System(vault, "Secret Manager", "Cofre de segredos corporativo")
+    System(observability, "Plataforma de Observabilidade", "Padrão aberto OpenTelemetry")
+    System(idp, "Identity Provider", "OAuth2 / OIDC corporativo")
+    System(vault, "Cofre de Segredos", "Gestão e rotação de credenciais")
 }
 
 System_Ext(vicrom, "VicRom / VicRTA / Movic", "Sistemas satélite (orquestração e produção)")
 
-Rel(usrComercial, sgt, "Operam")
-Rel(usrFiscal, totvs, "Operam")
-Rel(usrAtendimento, salesforce, "Operam")
+Rel(admVendas, sgt, "Suporte / monitoramento")
+Rel(admVendas, totvs, "Suporte / monitoramento")
+Rel(assistTec, salesforce, "Opera RI")
+Rel(assistTec, sgt, "Opera RI (back-office)")
 
 Rel(sgt, mip, "Eventos / APIs", "HTTPS, AMQP")
 Rel(totvs, mip, "Eventos / APIs", "HTTPS, AMQP")
@@ -101,12 +101,12 @@ flowchart TB
 
     subgraph MIP["Modern Integration Platform (TO-BE)"]
         direction TB
-        APIGW["API Gateway<br/>(Sensedia / Mule API GW)<br/>OAuth2 - mTLS - Rate Limit"]:::plat
-        ESB["iPaaS / Orchestrator<br/>(Mule 4 ou equivalente)<br/>Hexagonal Architecture"]:::plat
-        BROKER["Event Broker<br/>(RabbitMQ / Kafka)<br/>Dead-Letter, Retry, DLQ"]:::plat
-        IDEMP["Idempotency Store<br/>(Redis / DB)"]:::plat
-        OBS["Observability Stack<br/>OpenTelemetry Collector<br/>Grafana - Elastic - Loki"]:::plat
-        VAULT["Secret Manager<br/>(Vault / ManageEngine)"]:::plat
+        APIGW["API Gateway<br/>OAuth2 - mTLS - Rate Limit"]:::plat
+        ESB["iPaaS / Orchestrator<br/>Hexagonal Architecture"]:::plat
+        BROKER["Event Broker<br/>Dead-Letter, Retry, DLQ"]:::plat
+        IDEMP["Idempotency Store"]:::plat
+        OBS["Observability Stack<br/>OpenTelemetry"]:::plat
+        VAULT["Cofre de Segredos"]:::plat
         REG["Schema Registry +<br/>Developer Portal<br/>OpenAPI - AsyncAPI"]:::plat
     end
 
@@ -137,28 +137,28 @@ flowchart TB
 ### 4.3 Diagrama de Deployment
 ```mermaid
 flowchart LR
-    subgraph CLOUD["Azure (Primary)"]
+    subgraph CLOUD["Nuvem Primária"]
         direction TB
-        subgraph AKS["AKS - Kubernetes"]
-            APIG1["API Gateway Pods"]
+        subgraph SAAS["SaaS"]
+            APIG1["API Gateway"]
             ESB1["iPaaS Workers"]
             CONN["Connectors / Adapters"]
-            CACHE["Redis Cluster"]
+            CACHE["Cache Distribuído"]
         end
-        BROKER1["RabbitMQ / Service Bus<br/>HA - 3 nodes"]
-        OBS1["OTel Collector + Grafana<br/>+ Elastic + Loki"]
-        VAULT1["Azure Key Vault"]
-        APIM["Azure API Management"]
-        SQL1["Azure SQL / PostgreSQL"]
+        BROKER1["Event Broker<br/>HA - 3 nós"]
+        OBS1["Observability Stack<br/>OpenTelemetry"]
+        VAULT1["Cofre de Segredos"]
+        APIM["API Management"]
+        SQL1["Database HA"]
     end
 
-    subgraph DR["AWS / Azure secondary (DR)"]
-        BROKER2["Mirror Broker"]
-        SQL2["DB replica"]
-        AKS2["AKS - cold standby"]
+    subgraph DR["Sítio Secundário (DR)"]
+        BROKER2["Event Broker (espelho)"]
+        SQL2["Database (réplica)"]
+        SAAS2["SaaS (cold standby)"]
     end
 
-    subgraph ONP["On-premise (legacy)"]
+    subgraph ONP["On-premise (legado)"]
         SGT["SGT"]
         TOTVS["TOTVS"]
         VICROM["VicRom / Movic"]
@@ -174,7 +174,7 @@ flowchart LR
     CONN --> VICROM
     BROKER1 -. replica .-> BROKER2
     SQL1 -. replica .-> SQL2
-    AKS -. failover .-> AKS2
+    SAAS -. failover .-> SAAS2
     ESB1 --> OBS1
     APIG1 --> VAULT1
 ```
@@ -185,20 +185,20 @@ flowchart TB
     classDef sec fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
 
     subgraph PERIM["Borda - Edge"]
-        WAF["WAF (Azure Front Door / Fortinet)"]:::sec
+        WAF["WAF Corporativo"]:::sec
         DDOS["DDoS Protection"]:::sec
     end
 
     subgraph EDGE["Zona Externa (DMZ)"]
         APIGW["API Gateway<br/>OAuth2 / OIDC / mTLS"]:::sec
-        AS["Authorization Server<br/>Entra ID + OAuth2 PAT"]:::sec
+        AS["Authorization Server<br/>OAuth2 / OIDC"]:::sec
     end
 
     subgraph INT["Zona Interna - East-West"]
         MICROGW["Microgateway (sidecar)"]:::sec
         ESB["iPaaS / Workers"]
         APPS["Sistemas Legados<br/>(SGT, TOTVS, Salesforce)"]
-        VAULT["Vault / ManageEngine"]:::sec
+        VAULT["Cofre de Segredos"]:::sec
         SIEM["SIEM / SOC"]:::sec
     end
 
@@ -220,11 +220,11 @@ flowchart LR
     classDef cap fill:#D5E8F0,stroke:#2E75B6
     APPS["APIs / Workers<br/>OpenTelemetry SDK"]:::cap
     COL["OTel Collector"]:::cap
-    LOGS["Loki / Elastic<br/>(logs estruturados)"]:::cap
-    METRICS["Prometheus / Azure Monitor"]:::cap
-    TRACES["Tempo / Jaeger"]:::cap
-    DASH["Grafana<br/>Dashboards SLI / SLO"]:::cap
-    ALERT["Alertmanager / PagerDuty<br/>Teams - SRE on-call"]:::cap
+    LOGS["Plataforma de Logs<br/>(estruturados)"]:::cap
+    METRICS["Plataforma de Métricas"]:::cap
+    TRACES["Plataforma de Traces"]:::cap
+    DASH["Dashboards<br/>SLI / SLO"]:::cap
+    ALERT["Plataforma de Alertas<br/>SRE on-call"]:::cap
     AUDIT["Audit Trail imutavel<br/>(retencao 5 anos)"]:::cap
 
     APPS -- OTLP --> COL
@@ -243,11 +243,11 @@ flowchart LR
     classDef phase fill:#EAF2FA,stroke:#1F3A68
     DEV["Dev<br/>Git Branching - Trunk"]:::phase
     PR["Pull Request<br/>+ Code Review"]:::phase
-    BUILD["Build + Unit Tests<br/>Azure DevOps Pipelines"]:::phase
-    QG["Quality Gate<br/>SonarQube + SAST + SCA"]:::phase
-    PKG["Container Image<br/>+ SBOM + Sign (Cosign)"]:::phase
-    DEPLOY_DEV["Deploy DEV<br/>(IaC - Terraform / Bicep)"]:::phase
-    IT["Integration Tests<br/>+ Contract Tests (Pact)"]:::phase
+    BUILD["Build + Unit Tests"]:::phase
+    QG["Quality Gate<br/>Análise estática + SAST + SCA"]:::phase
+    PKG["Container Image<br/>+ SBOM + Assinatura"]:::phase
+    DEPLOY_DEV["Deploy DEV<br/>(IaC)"]:::phase
+    IT["Integration Tests<br/>+ Contract Tests"]:::phase
     DEPLOY_HML["Deploy HML"]:::phase
     PERF["Perf Tests + DAST"]:::phase
     DEPLOY_PRD["Deploy PRD<br/>Canary / Blue-Green"]:::phase
@@ -263,14 +263,14 @@ _Origem/Destino: SGT → TOTVS | Volumetria: ~14.000/mês | Criticidade: Alta_
 
 **Pain-points específicos:**
 - Dependência de integração de saldo (efeito cascata).
-- Regras de negócio embutidas no EAI-Fila.
+- Regras de negócio embutidas no middleware.
 - Tempo de processamento 5–20 min.
 - Falta de visibilidade do estado do romaneio.
 
 **Proposta TO-BE:**
 - Evento de domínio "RomaneioCriado" publicado pelo SGT via Outbox em Event Broker.
 - iPaaS Hexagonal valida, transforma tecnicamente e roteia (sem regra de negócio).
-- Idempotência (romaneioId + version) via Redis.
+- Idempotência (romaneioId + version) via store distribuída.
 - API Gateway com OAuth2 M2M + mTLS + retry exponencial + circuit breaker.
 - DLQ governada e painel de reprocesso no Developer Portal.
 - SLO alvo: p95 < 90s; 99,5% sem intervenção manual.
@@ -285,7 +285,7 @@ sequenceDiagram
     participant BUS as Event Broker
     participant IDEMP as Idempotency Store
     participant TOTVS as TOTVS Datasul
-    participant OBS as Observability (OTel)
+    participant OBS as Observabilidade
 
     Note over SGT,OBS: MFT-001-502 - Romaneio<br/>~14.000/mes - target SLA p95 < 90s
 
@@ -345,7 +345,7 @@ _Origem/Destino: TOTVS → SGT | Volumetria: ~800/mês | Criticidade: Alta_
 - Reaproveitamento do correlation-id do romaneio original.
 - Idempotência por (romaneioId + ação).
 - Audit Trail imutável.
-- Notificação automática (Teams/PagerDuty) após retries.
+- Notificação automática após retries.
 - SLO alvo: p95 < 2 min; 99% sucesso automático.
 
 **Diagrama de Sequência:**
@@ -359,7 +359,7 @@ sequenceDiagram
     participant IDEMP as Idempotency Store
     participant GW as API Gateway
     participant SGT as SGT (.NET)
-    participant OBS as Observability
+    participant OBS as Observabilidade
 
     Note over TOTVS,OBS: MFT-001-510 - Eliminacao de Embarque / Romaneio<br/>~800/mes - operacao compensatoria
 
@@ -378,7 +378,7 @@ sequenceDiagram
         SGT-->>GW: 4xx/5xx
         GW-->>SAGA: erro
         SAGA->>BUS: Compensacao reversa (rollback)
-        SAGA->>OBS: Alerta - acao manual via Dev Portal
+        SAGA->>OBS: Alerta - acao manual via Developer Portal
     end
 ```
 
@@ -392,7 +392,7 @@ _Origem/Destino: TOTVS → SGT | Volumetria: ~12.000/mês | Criticidade: Alta_
 
 **Proposta TO-BE:**
 - Idempotency-key = chave NF-e (44 dígitos) + hash payload.
-- Read Model em CQRS + cache Redis.
+- Read Model em CQRS + cache distribuído.
 - Eventos imutáveis e versionados.
 - Validação rígida de schema com DLQ específica.
 - SLO alvo: p95 < 30s; zero duplicidade.
@@ -408,7 +408,7 @@ sequenceDiagram
     participant GW as API Gateway
     participant SGT as SGT (.NET)
     participant CACHE as Cache CQRS
-    participant OBS as Observability
+    participant OBS as Observabilidade
 
     Note over TOTVS,OBS: MFT-001-513 - Atualizacao de NF-e<br/>~12.000/mes - alta sensibilidade a duplicidade
 
@@ -457,7 +457,7 @@ sequenceDiagram
     participant SAGA as Saga Orchestrator
     participant GW as API Gateway
     participant SGT as SGT (.NET)
-    participant OBS as Observability
+    participant OBS as Observabilidade
     participant AUDIT as Audit Trail (imutavel)
 
     Note over TOTVS,OBS: MFT-001-507 - Cancelamento de NF-e<br/>~80/mes - criticidade fiscal e regulatoria
@@ -477,7 +477,7 @@ sequenceDiagram
         SGT-->>GW: erro
         GW-->>SAGA: erro
         SAGA->>BUS: Compensacao + escalonamento humano
-        SAGA->>OBS: Alerta P1 (PagerDuty / Teams)
+        SAGA->>OBS: Alerta P1
     end
 ```
 
@@ -507,7 +507,7 @@ sequenceDiagram
     participant ESB as iPaaS Orchestrator
     participant IDEMP as Idempotency Store
     participant SGT as SGT
-    participant OBS as Observability
+    participant OBS as Observabilidade
 
     Note over SF,OBS: MRE-002-001 - Criacao de RI<br/>Near-real-time desejado
 
@@ -556,7 +556,7 @@ sequenceDiagram
     participant IDEMP as Idempotency Store
     participant GW as API Gateway
     participant SF as Salesforce
-    participant OBS as Observability
+    participant OBS as Observabilidade
 
     Note over SGT,OBS: MRE-002-002 - Atualizacao de RI<br/>Bidirecional via Outbox Pattern
 
@@ -579,21 +579,21 @@ sequenceDiagram
 
 ## 6. Plataforma e Componentes Compartilhados
 - **API Gateway / Microgateway:** OAuth2/OIDC, rate limit, mTLS, políticas como código.
-- **iPaaS:** Hexagonal, workers stateless no AKS, Saga/Outbox/CQRS/Idempotency/ACL.
-- **Event Broker:** RabbitMQ HA (preparado para Kafka); FIFO por chave quando aplicável; DLQ.
+- **iPaaS:** Hexagonal, workers stateless, Saga/Outbox/CQRS/Idempotency/ACL.
+- **Event Broker:** HA com replicação; FIFO por chave quando aplicável; DLQ.
 - **Schema Registry + Developer Portal:** OpenAPI + AsyncAPI, compatibilidade obrigatória.
-- **Observabilidade:** OpenTelemetry, Grafana, Loki, Tempo/Jaeger, Prometheus.
-- **Segurança:** Entra ID, Vault, WAF, SIEM, mTLS east-west, política de IA com AI Gateway.
-- **DevSecOps:** Azure DevOps, Sonar, SAST/SCA/DAST, IaC, imagens assinadas.
+- **Observabilidade:** OpenTelemetry, dashboards SLI/SLO, alertas proativos.
+- **Segurança:** Authorization Server corporativo, cofre de segredos, WAF, SIEM, mTLS east-west, AI Gateway.
+- **DevSecOps:** Esteira CI/CD, análise estática, SAST/SCA/DAST, IaC, imagens assinadas.
 
 ### 6.1 Alta Disponibilidade e Disaster Recovery
 | Aspecto | Alvo TO-BE |
 |---|---|
 | RTO | ≤ 1 hora (críticas) |
 | RPO | ≤ 5 minutos |
-| HA primário | Multi-AZ Azure (3 zonas) |
+| HA primário | Multi-zona no provedor primário (3 zonas) |
 | DR secundário | Cluster cold-standby |
-| Failover | DNS health-check + Front Door + IaC |
+| Failover | DNS health-check + roteamento global + IaC |
 | Teste DR | Game day trimestral |
 
 ## 7. Governança, Operação e Documentação
@@ -602,75 +602,36 @@ sequenceDiagram
 |---|---|---|---|
 | Design | OpenAPI/AsyncAPI + ADR | Tech Lead da integração | Arquitetura Corporativa |
 | Build | Código + Testes + IaC | Squad / Fábrica | Tech Lead |
-| Quality Gate | Sonar, SAST, SCA, Contract Tests | Squad | Arquitetura |
+| Quality Gate | Análise estática, SAST, SCA, Contract Tests | Squad | Arquitetura |
 | Deploy | Pipeline automatizado | Squad / SRE | Tech Lead |
 | Operação | Dashboards, alertas, runbooks | SRE | Arquitetura |
 | Decommission | Plano + sunset 90 dias | Tech Lead | Arquitetura + Negócio |
 
-## 8. Roadmap de Implementação
-```mermaid
-gantt
-    dateFormat  YYYY-MM-DD
-    title Roadmap TO-BE - Integracoes Vicunha
-    excludes weekends
-
-    section Wave 0 - Fundacao
-    Bootstrap plataforma (API GW + Vault + OTel)    :w0a, 2026-06-01, 30d
-    Padroes (OpenAPI / AsyncAPI / Hexagonal)        :w0b, after w0a, 20d
-    Esteira CI/CD + IaC                             :w0c, after w0a, 25d
-
-    section Wave 1 - Faturamento estabilizar
-    MFT-001-502 Romaneio TO-BE                      :w1a, 2026-08-01, 35d
-    MFT-001-510 Eliminacao TO-BE                    :w1b, after w1a, 25d
-    Observabilidade ponta a ponta                   :w1c, 2026-08-15, 30d
-
-    section Wave 2 - Faturamento fiscal
-    MFT-001-513 Atualizacao NF-e                    :w2a, after w1b, 30d
-    MFT-001-507 Cancelamento NF-e                   :w2b, after w2a, 25d
-    DR / HA (CQRS + Cache + Failover)               :w2c, after w1c, 45d
-
-    section Wave 3 - RI
-    MRE-002-001 Criacao RI                          :w3a, after w2a, 30d
-    MRE-002-002 Atualizacao RI                      :w3b, after w3a, 25d
-
-    section Wave 4 - Governanca
-    Developer Portal + Catalogo                     :w4a, 2026-09-01, 45d
-    Security Hardening + AI Gateway                 :w4b, after w4a, 30d
-```
-
-| Wave | Foco | Entregas | Duração |
-|---|---|---|---|
-| 0 | Fundação | API GW, Vault, OTel, padrões, CI/CD, IaC | ~2 meses |
-| 1 | Faturamento — Estabilização | MFT-001-502, MFT-001-510, observabilidade | ~3 meses |
-| 2 | Faturamento — Fiscal | MFT-001-513, MFT-001-507, DR/HA, CQRS+Cache | ~3 meses |
-| 3 | RI | MRE-002-001, MRE-002-002 | ~2 meses |
-| 4 | Governança avançada | Developer Portal, Security, AI Gateway | ~2 meses |
-
-## 9. KPIs e Métricas de Sucesso
+## 8. KPIs e Métricas de Sucesso
 | KPI | AS-IS | Meta TO-BE | Como medir |
 |---|---|---|---|
-| Latência fim-a-fim Romaneio (p95) | 5–20 min | < 90s | Trace OTel |
+| Latência fim-a-fim Romaneio (p95) | 5–20 min | < 90s | Trace OpenTelemetry |
 | Duplicidade NF-e | Existe (não medida) | 0% | Métrica idempotência |
-| DLQ mensal | Não consolidada | < 0,1% | Painel broker |
-| MTTD | Horas (reativo) | < 5 min | Alertmanager |
+| DLQ mensal | Não consolidada | < 0,1% | Painel do broker |
+| MTTD | Horas (reativo) | < 5 min | Plataforma de alertas |
 | MTTR | Horas | < 30 min | On-call SRE |
 | Cobertura de testes | Baixa/isolada | ≥ 70% | Quality gate |
-| % integrações com OpenAPI/AsyncAPI | Baixo | 100% novas | Dev Portal |
-| % credenciais em Vault | Parcial | 100% | Auditoria |
+| % integrações com OpenAPI/AsyncAPI | Baixo | 100% novas | Developer Portal |
+| % credenciais em cofre | Parcial | 100% | Auditoria |
 | RTO/RPO | Não formalizado | ≤ 1h / ≤ 5min | Game day |
 
-## 10. Riscos e Mitigações
+## 9. Riscos e Mitigações
 | Risco | Impacto | Probabilidade | Mitigação |
 |---|---|---|---|
 | Dependência forte de TOTVS/SGT | Alto | Alta | ACL no iPaaS + adaptadores versionados; negociação formal; SLA fornecedor. |
-| Resistência a abandonar EAI-Fila | Alto | Média | Strangler Fig, capacitação, quick wins. |
+| Resistência a abandonar middleware atual | Alto | Média | Strangler Fig, capacitação, quick wins. |
 | Falhas em fechamento na transição | Alto | Média | Virada fora de fechamento; rollback; canary. |
-| Volume real > capacidade | Médio | Média | Provas de carga; autoscaling AKS; observabilidade preditiva. |
+| Volume real > capacidade | Médio | Média | Provas de carga; autoscaling; observabilidade preditiva. |
 | Knowledge silos | Alto | Alta | Documentação viva, ADRs, pair programming. |
 | Vazamento em legados | Alto | Média | Microgateway, mTLS, mascaramento, classificação. |
 | DR indisponível | Crítico | Baixa | Game day trimestral; dry-run anual. |
 
-## 11. Glossário
+## 10. Glossário
 | Termo | Definição |
 |---|---|
 | ACL | Anti-Corruption Layer. |
@@ -694,7 +655,7 @@ gantt
 | Strangler Fig | Modernização incremental do legado. |
 | Zero Trust | Modelo de segurança que nunca confia, sempre verifica. |
 
-## 12. Notas para Publicação na Wiki
+## 11. Notas para Publicação na Wiki
 - Copie os blocos entre ```mermaid``` integralmente para a página da wiki.
 - Garanta que o renderizador Mermaid esteja habilitado (≥ 9.x).
 - Para C4Context, pode ser necessário plugin C4-PlantUML.
