@@ -16,15 +16,7 @@ Esta proposta apresenta uma **arquitetura TO-BE evolutiva** — sem big bang, se
 
 ---
 
-## 2. Recomendação ao comitê (TL;DR)
-
-> **Aprovar a modernização das 6 integrações críticas adotando a arquitetura TO-BE proposta**, fundamentada em três pilares: **(i)** Plataforma de Integração Moderna (API-First + Orientação a Eventos), **(ii)** Segurança Zero Trust com governança formal de APIs e **(iii)** Observabilidade fim-a-fim com SLOs declarados.
-
-A modernização é incremental, prioriza integrações de maior risco operacional e mantém o legado funcionando até a virada final de cada fluxo (padrão *Strangler Fig*). O impacto esperado é descrito na seção 8.
-
----
-
-## 3. Escopo: as 6 integrações tratadas
+## 2. Escopo: as 6 integrações tratadas
 
 | ID | Nome | Origem → Destino | Volumetria | Criticidade |
 |---|---|---|---|---|
