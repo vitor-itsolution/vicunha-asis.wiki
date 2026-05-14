@@ -31,7 +31,7 @@ Estas 6 integrações concentram o maior **impacto operacional, fiscal e regulat
 
 ---
 
-## 4. A visão TO-BE em uma página
+## 3. A visão TO-BE em uma página
 
 A proposta substitui as integrações ponto-a-ponto atuais por uma **Modern Integration Platform (MIP)** — um núcleo único, em modelo SaaS, que provê: API Gateway, iPaaS, Event Broker, Cofre de Segredos, Observabilidade unificada e Developer Portal.
 
@@ -80,7 +80,7 @@ flowchart TB
 
 ---
 
-## 5. Os três pilares da proposta
+## 4. Os três pilares da proposta
 
 ### Pilar 1 — Modern Integration Platform (API-First + Orientação a Eventos)
 
@@ -117,7 +117,7 @@ A "colcha de retalhos" atual é substituída por:
 
 ---
 
-## 6. Como cada integração é resolvida
+## 5. Como cada integração é resolvida
 
 Para cada uma das 6 integrações, a tabela abaixo resume **o problema atual**, **o padrão arquitetural aplicado** e **o ganho esperado**:
 
@@ -134,7 +134,7 @@ Cada integração tem, no documento técnico anexo, **diagramas de sequência de
 
 ---
 
-## 7. Estratégia de implantação — sem disrupção
+## 6. Estratégia de implantação — sem disrupção
 
 A migração segue o padrão **Strangler Fig**: cada integração é refeita em paralelo ao legado, validada em canary (volume controlado) e, somente quando provada estável, recebe 100% do tráfego. Janelas de virada são posicionadas **fora dos períodos de fechamento mensal**.
 
@@ -150,7 +150,7 @@ Esta sequência prioriza **redução de risco operacional primeiro**, depois **c
 
 ---
 
-## 8. Benefícios esperados (KPIs)
+## 7. Benefícios esperados (KPIs)
 
 | Indicador | Hoje (AS-IS) | Alvo (TO-BE) | Como será medido |
 |---|---|---|---|
@@ -174,7 +174,7 @@ Esta sequência prioriza **redução de risco operacional primeiro**, depois **c
 
 ---
 
-## 9. Riscos principais e como mitigamos
+## 8. Riscos principais e como mitigamos
 
 | Risco | Probabilidade | Mitigação |
 |---|---|---|
@@ -190,7 +190,7 @@ Nenhum dos riscos é crítico sem mitigação. O risco residual após mitigaçã
 
 ---
 
-## 10. O que NÃO está no escopo desta proposta
+## 9. O que NÃO está no escopo desta proposta
 
 Para evitar confusão de escopo no comitê, registramos explicitamente o que fica fora:
 
@@ -201,7 +201,7 @@ Para evitar confusão de escopo no comitê, registramos explicitamente o que fic
 
 ---
 
-## 11. Pedidos do Comitê para destravar
+## 10. Pedidos do Comitê para destravar
 
 Para que a equipe inicie a Wave 0 (Fundação) com tração, solicitamos ao comitê:
 
@@ -214,7 +214,7 @@ Para que a equipe inicie a Wave 0 (Fundação) com tração, solicitamos ao comi
 
 ---
 
-## 12. Próximos passos imediatos (caso a proposta seja aprovada)
+## 11. Próximos passos imediatos (caso a proposta seja aprovada)
 
 | Quando | O quê | Responsável |
 |---|---|---|
@@ -226,7 +226,7 @@ Para que a equipe inicie a Wave 0 (Fundação) com tração, solicitamos ao comi
 
 ---
 
-## 13. Documentação complementar
+## 12. Documentação complementar
 
 Para o aprofundamento técnico, o comitê pode consultar o documento técnico completo, que inclui:
 
@@ -243,7 +243,7 @@ Para o aprofundamento técnico, o comitê pode consultar o documento técnico co
 
 ---
 
-## 14. Conclusão
+## 13. Conclusão
 
 A Vicunha tem hoje um ecossistema de integrações que **funciona, mas opera no limite**. Cada fechamento mensal é uma operação de risco; cada novo canal digital encontra fricção desproporcional para entrar.
 
